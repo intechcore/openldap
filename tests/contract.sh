@@ -54,7 +54,7 @@ stale=""
 if [[ -f "$ALLOWLIST" ]]; then
     while read -r a _; do
         [[ -z "$a" || "$a" == \#* ]] && continue
-        echo "$vars" | grep -qx -- "$a" || stale="$stale $a"
+        grep -qx -- "$a" <<< "$vars" || stale="$stale $a"
     done < "$ALLOWLIST"
 fi
 
