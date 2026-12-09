@@ -32,7 +32,7 @@ jobs:
           scandir: .
           severity: warning
           # renovate: datasource=github-releases depName=koalaman/shellcheck
-          version: v0.11.0
+          version: v0.12.0
 
       - name: Hadolint
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
