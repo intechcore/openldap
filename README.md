@@ -297,8 +297,8 @@ variable, list it in `tests/contract-allowlist.txt` with a reason.
 Releases are automatic, see [Automatic Releases](#automatic-releases). To
 release by hand, run the **Release** workflow (`workflow_dispatch`). It builds and tests amd64
 and arm64 on separate jobs, pushes exactly the tested images, derives
-the version from `slapd -VV`, and pushes multi-arch tags
-`<version>-<n>`, `<version>`, and `latest` to `ghcr.io/intechcore/openldap`.
+the version from `slapd -VV`, and pushes the multi-arch tag `<version>-<n>` to
+`ghcr.io/intechcore/openldap`. It signs that image, then moves `<version>` and `latest` to it.
 
 The release notes are written for people, not copied from the git log. They start with the
 rebuild reason or the OpenLDAP update, then the `CHANGELOG.md` entries added since the previous

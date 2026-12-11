@@ -151,6 +151,8 @@ after the bundled OpenLDAP release with a build suffix (e.g. `2.6.13-1`).
   and the docs use no em-dashes.
 
 ### Fixed
+- A release moves `latest` and the version tag only after it signed the image. Before, a failed
+  signing left them on an image without provenance and without a GitHub release.
 - The weekly rebuild stops when it cannot resolve the digest of the base image. Without
   `pipefail`, a failed lookup gave an empty digest, which the rebuild took for a rebuilt base
   and released an unchanged image.
