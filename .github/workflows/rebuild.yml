@@ -9,14 +9,17 @@ name: Rebuild
 #   - Trivy finds fixable CRITICAL or HIGH vulnerabilities in Debian packages
 #     of the published image. Debian ships security fixes as package updates, which change no
 #     file in git.
+#   - apt has a newer version of a Debian package of the running server: the
+#     libraries slapd and its modules link. Debian also ships fixes without a
+#     CVE that Trivy rates. See .github/scripts/runtime-package-updates.sh.
 #   - a file that goes into the image changed since the commit the image was
 #     built from (org.opencontainers.image.revision)
-# It runs once a week, and on every push to main that changes an input, so a
+# It runs every night, and on every push to main that changes an input, so a
 # merged Renovate update releases by itself.
 
 on:
   schedule:
-    - cron: '15 5 * * 1'
+    - cron: '15 2 * * *'
   push:
     branches: [main]
     # The inputs of the image, and the check itself. Keep this list in sync
@@ -29,6 +32,7 @@ on:
       - hide-pwdhistory.sh
       - 'schema/**'
       - .github/workflows/rebuild.yml
+      - .github/scripts/runtime-package-updates.sh
   workflow_dispatch:
 
 env:
@@ -101,6 +105,16 @@ jobs:
             echo "digest=$digest"
           } >> "$GITHUB_OUTPUT"
 
+      # As root, since apt needs it. The script prints one line per package.
+      - name: Check runtime package updates
+        id: packages
+        env:
+          IMAGE: ${{ steps.published.outputs.image }}
+        run: |
+          updates=$(docker run --rm --user 0 --entrypoint "" \
+            -v "$PWD/.github/scripts:/scripts:ro" "$IMAGE" /scripts/runtime-package-updates.sh)
+          echo "updates=$(echo "$updates" | paste -sd, - | sed 's/,/, /g')" >> "$GITHUB_OUTPUT"
+
       - name: Scan published image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -119,6 +133,7 @@ jobs:
           UPSTREAM: ${{ steps.upstream.outputs.digest }}
           PUBLISHED: ${{ steps.published.outputs.version }}
           REVISION: ${{ steps.published.outputs.revision }}
+          UPDATES: ${{ steps.packages.outputs.updates }}
           # The files that go into the image. Keep the list in sync with the
           # push paths above.
           INPUTS: Dockerfile entrypoint.sh reload-tls.sh service-user.sh hide-pwdhistory.sh schema
@@ -153,6 +168,9 @@ jobs:
           if [ "$fixable" -gt 0 ]; then
             reasons+=("Fixes ${fixable} CRITICAL/HIGH vulnerabilities in Debian packages found by Trivy: ${findings}.")
           fi
+          if [ -n "$UPDATES" ]; then
+            reasons+=("Debian updated packages of the running server: ${UPDATES}.")
+          fi
           # INPUTS is a list of paths, split on purpose.
           # shellcheck disable=SC2086
           if [ -z "$REVISION" ] || ! git cat-file -e "${REVISION}^{commit}" 2>/dev/null; then
@@ -166,7 +184,7 @@ jobs:
 
           if [ ${#reasons[@]} -eq 0 ]; then
             echo "rebuild=false" >> "$GITHUB_OUTPUT"
-            echo "No rebuild needed: OpenLDAP version, base image and image inputs unchanged, no fixable findings." >> "$GITHUB_STEP_SUMMARY"
+            echo "No rebuild needed: OpenLDAP version, base image, image inputs and server packages unchanged, no fixable findings." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           reason=$(printf '%s ' "${reasons[@]}")

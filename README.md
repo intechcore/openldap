@@ -327,11 +327,12 @@ gh attestation verify oci://ghcr.io/intechcore/openldap@sha256:<platform digest>
 
 Every input change on `main` releases by itself. Renovate proposes a new Symas OpenLDAP package and a new digest of `debian:trixie-slim`. Debian also ships security fixes as package updates, which change no file in git.
 
-The `Rebuild` workflow checks the published `latest` image. It runs every Monday, and on each push to `main` that changes `Dockerfile`, `entrypoint.sh`, `reload-tls.sh`, `service-user.sh`, `hide-pwdhistory.sh` or `schema/`. It releases the next build (`2.6.13-4 → 2.6.13-5`, the first build of a new OpenLDAP gets `-1`) in these cases:
+The `Rebuild` workflow checks the published `latest` image. It runs every night, and on each push to `main` that changes `Dockerfile`, `entrypoint.sh`, `reload-tls.sh`, `service-user.sh`, `hide-pwdhistory.sh` or `schema/`. It releases the next build (`2.6.13-4 → 2.6.13-5`, the first build of a new OpenLDAP gets `-1`) in these cases:
 
 - The Dockerfile pins a newer OpenLDAP than the `org.opencontainers.image.version` label of the published image. A merged Renovate update releases without a manual step.
 - The base image digest pinned in `FROM` differs from the `org.opencontainers.image.base.digest` label of the published image.
 - Trivy finds fixable CRITICAL or HIGH vulnerabilities in Debian packages of the published image. A binary copied or downloaded in changes only with a new pinned version, which Renovate brings as an input change.
+- apt has a newer version of a Debian package of the running server: the libraries that slapd and its modules link, such as `libssl3t64` or `libsasl2-2`. Debian also ships fixes without a CVE that Trivy rates. The Symas packages do not count, Renovate moves their pinned version. `.github/scripts/runtime-package-updates.sh` lists the packages.
 - A file that goes into the image changed since the commit in the `org.opencontainers.image.revision` label of the published image.
 
 It never releases an OpenLDAP lower than the published one. One check and release runs at a time, so a burst of pushes never publishes the same change twice.

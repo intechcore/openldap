@@ -58,10 +58,11 @@ See the "Where the binaries come from" section in README.md.
   SonarCloud scan, skipped without `SONAR_TOKEN`; Trivy: CRITICAL fails, HIGH
   goes to a tracking issue, through the local action
   `.github/actions/trivy-report`, kept identical in the three image repos),
-  release, and `rebuild.yml`, which releases automatically, weekly and on a push
+  release, and `rebuild.yml`, which releases automatically, nightly and on a push
   that changes an image input: a newer pinned OpenLDAP, a new base digest, a
-  changed input file since the image revision, or fixable CRITICAL/HIGH
-  findings. It never releases a lower OpenLDAP. `.trivyignore` accepts DS-0002
+  changed input file since the image revision, fixable CRITICAL/HIGH
+  findings, or a newer Debian package of the running server
+  (`.github/scripts/runtime-package-updates.sh`). It never releases a lower OpenLDAP. `.trivyignore` accepts DS-0002
   (root).
 
 ## Coverage
