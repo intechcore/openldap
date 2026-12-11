@@ -43,7 +43,8 @@ See the "Where the binaries come from" section in README.md.
 - `tests/integration/`: `test-integration.sh` (smoke + e2e: full ACL matrix,
   bootstrap, custom schema, TLS/reload/mutual-TLS/cipher, ppolicy incl. expiry,
   CRUD, memberof/refint, the `lastbind`/`unique`/`password-hash`/`rfc2307bis`
-  toggles, and a slapcat→slapadd backup round-trip) and
+  toggles, a slapcat→slapadd backup round-trip, and the rebuild package check
+  with a stub apt-get from `fixtures/apt/`) and
   `test-migration.sh` (2.4→2.6 via osixia/openldap:1.5.0 → slapcat → reimport),
   and `test-arch.sh` (buildx-builds `linux/arm64` and smoke-tests it under QEMU,
   a quick local check; CI runs the full integration test on arm64). Anonymized synthetic

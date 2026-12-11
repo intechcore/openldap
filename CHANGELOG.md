@@ -16,6 +16,9 @@ after the bundled OpenLDAP release with a build suffix (e.g. `2.6.13-1`).
 - The rebuild releases when apt has a newer version of a Debian package of the running server: the
   libraries that slapd and its modules link. Before, such an update without a CRITICAL or HIGH
   CVE waited for the next base image.
+- Tests of the rebuild check on the built image: which packages it watches, that it reports only
+  upgrades of those and skips the pinned Symas packages, and that a failed `apt-get update`
+  fails it. A stub stands in for apt-get.
 - Service account with scoped write access, `LDAP_SERVICE_USER` and the
   `LDAP_SERVICE_USER_*` variables. It reads the tree like the readonly account
   and writes only the granted attributes in one subtree and the members of the

@@ -1,0 +1,4 @@
+Inst libssl3t64 [3.5.7-1~deb13u3] (3.5.10-1~deb13u1 Debian-Security:13/stable-security [amd64])
+Inst symas-openldap-server [2.6.16-1trixie1] (2.6.17-1trixie1 Symas:trixie [amd64])
+Inst openssl [3.5.7-1~deb13u3] (3.5.10-1~deb13u1 Debian-Security:13/stable-security [amd64])
+Conf libssl3t64 (3.5.10-1~deb13u1 Debian-Security:13/stable-security [amd64])
