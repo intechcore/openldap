@@ -31,7 +31,7 @@ LDAPI="ldapi://%2Frun%2Fslapd%2Fldapi"
 
 PASS=0
 FAIL=0
-TOTAL=98
+TOTAL=101
 
 # Standalone containers spun up by the configuration-variant tests.
 # Opt-in coverage mode, used by tests/coverage.sh: COVERAGE_DIR is a host
@@ -135,6 +135,50 @@ if [[ -n "$HC" ]] && [[ "$HC" != "<nil>" ]]; then
     pass "HEALTHCHECK is defined"
 else
     fail "HEALTHCHECK not found in image"
+fi
+
+# .github/scripts/runtime-package-updates.sh runs in the image. A stub
+# apt-get stands in for the network, so the output is known.
+check_packages() {
+    docker run --rm --user 0 --entrypoint "" \
+        -v "$SCRIPT_DIR/../../.github/scripts:/scripts:ro" \
+        -v "$SCRIPT_DIR/fixtures/apt:/stub:ro" \
+        -e PATH=/stub:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+        "$@" "$IMAGE" /scripts/runtime-package-updates.sh
+}
+
+echo "[99/$TOTAL] Rebuild check watches the Debian packages of slapd"
+PKG_ERR=$(mktemp)
+if OUT=$(check_packages -e APT_PLAN=plan-none 2>"$PKG_ERR"); then
+    WATCHED=" $(sed -n 's/^Packages of the running server: //p' "$PKG_ERR") "
+    MISSING=""
+    for pkg in libc6 libssl3t64 libsasl2-2 libltdl7; do
+        [[ "$WATCHED" == *" $pkg "* ]] || MISSING="$MISSING $pkg"
+    done
+    EXTRA=$(echo "$WATCHED" | tr ' ' '\n' | grep -E '^(symas-|openssl$)' | paste -sd' ' - || true)
+    if [[ -z "$MISSING" && -z "$EXTRA" && -z "$OUT" ]]; then
+        pass "watches the libraries of slapd and its modules, reports nothing without updates"
+    else
+        fail "missing:${MISSING:- none}, extra: ${EXTRA:-none}, output: ${OUT:-none}"
+    fi
+else
+    fail "the check failed: $(cat "$PKG_ERR")"
+fi
+rm -f "$PKG_ERR"
+
+echo "[100/$TOTAL] Rebuild check reports only upgrades of watched packages"
+OUT=$(check_packages -e APT_PLAN=plan-updates 2>/dev/null || echo "exit $?")
+if [[ "$OUT" = "libssl3t64 3.5.7-1~deb13u3 -> 3.5.10-1~deb13u1" ]]; then
+    pass "reports libssl3t64, skips the pinned Symas package and openssl"
+else
+    fail "unexpected output: $OUT"
+fi
+
+echo "[101/$TOTAL] Rebuild check fails when apt cannot update"
+if check_packages -e APT_UPDATE_FAILS=1 > /dev/null 2>&1; then
+    fail "a failed apt-get update looked like no updates"
+else
+    pass "a failed apt-get update fails the check"
 fi
 
 # ── Integration ─────────────────────────────────────────────────────────────

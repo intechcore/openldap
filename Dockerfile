@@ -34,9 +34,11 @@ ARG DEBIAN_FRONTEND=noninteractive
 # the self-signed TLS fallback in the entrypoint; the symas packages pull their
 # own libssl/libsasl runtime deps. curl is used only to fetch the key and is
 # purged afterwards to keep the image slim.
+# full-upgrade also takes updates that need a new dependency. The rebuild
+# checks with the same plan, so a release always installs what it reported.
 # hadolint ignore=DL3008
 RUN apt-get update && \
-    apt-get upgrade -y && \
+    apt-get full-upgrade -y && \
     apt-get install -y --no-install-recommends ca-certificates curl openssl && \
     curl -fsSL --proto '=https' --tlsv1.2 https://repo.symas.com/repo/gpg/RPM-GPG-KEY-symas-com-signing-key \
         -o /usr/share/keyrings/symas-key.asc && \

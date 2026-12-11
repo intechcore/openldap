@@ -43,7 +43,8 @@ See the "Where the binaries come from" section in README.md.
 - `tests/integration/`: `test-integration.sh` (smoke + e2e: full ACL matrix,
   bootstrap, custom schema, TLS/reload/mutual-TLS/cipher, ppolicy incl. expiry,
   CRUD, memberof/refint, the `lastbind`/`unique`/`password-hash`/`rfc2307bis`
-  toggles, and a slapcat→slapadd backup round-trip) and
+  toggles, a slapcat→slapadd backup round-trip, and the rebuild package check
+  with a stub apt-get from `fixtures/apt/`) and
   `test-migration.sh` (2.4→2.6 via osixia/openldap:1.5.0 → slapcat → reimport),
   and `test-arch.sh` (buildx-builds `linux/arm64` and smoke-tests it under QEMU,
   a quick local check; CI runs the full integration test on arm64). Anonymized synthetic
@@ -58,10 +59,11 @@ See the "Where the binaries come from" section in README.md.
   SonarCloud scan, skipped without `SONAR_TOKEN`; Trivy: CRITICAL fails, HIGH
   goes to a tracking issue, through the local action
   `.github/actions/trivy-report`, kept identical in the three image repos),
-  release, and `rebuild.yml`, which releases automatically, weekly and on a push
+  release, and `rebuild.yml`, which releases automatically, nightly and on a push
   that changes an image input: a newer pinned OpenLDAP, a new base digest, a
-  changed input file since the image revision, or fixable CRITICAL/HIGH
-  findings. It never releases a lower OpenLDAP. `.trivyignore` accepts DS-0002
+  changed input file since the image revision, fixable CRITICAL/HIGH
+  findings, or a newer Debian package of the running server
+  (`.github/scripts/runtime-package-updates.sh`). It never releases a lower OpenLDAP. `.trivyignore` accepts DS-0002
   (root).
 
 ## Coverage

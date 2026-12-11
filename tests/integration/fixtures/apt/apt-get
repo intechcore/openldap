@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stands in for apt-get in the tests of runtime-package-updates.sh.
+# "update" fails when APT_UPDATE_FAILS is set. "-s dist-upgrade" prints the
+# plan file named by APT_PLAN.
+case "$1" in
+    update) [ -z "${APT_UPDATE_FAILS:-}" ] ;;
+    -s) cat "/stub/${APT_PLAN:-plan-none}" ;;
+    *) echo "unexpected apt-get $*" >&2; exit 2 ;;
+esac

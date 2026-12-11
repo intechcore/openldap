@@ -13,6 +13,12 @@ after the bundled OpenLDAP release with a build suffix (e.g. `2.6.13-1`).
   once. ppolicy still rejects a password from the history.
 
 ### Added
+- The rebuild releases when apt has a newer version of a Debian package of the running server: the
+  libraries that slapd and its modules link. Before, such an update without a CRITICAL or HIGH
+  CVE waited for the next base image.
+- Tests of the rebuild check on the built image: which packages it watches, that it reports only
+  upgrades of those and skips the pinned Symas packages, and that a failed `apt-get update`
+  fails it. A stub stands in for apt-get.
 - Service account with scoped write access, `LDAP_SERVICE_USER` and the
   `LDAP_SERVICE_USER_*` variables. It reads the tree like the readonly account
   and writes only the granted attributes in one subtree and the members of the
@@ -102,6 +108,8 @@ after the bundled OpenLDAP release with a build suffix (e.g. `2.6.13-1`).
 - `MIGRATION.md` with the slapcat → strip → reimport recipe from osixia.
 
 ### Changed
+- The rebuild check runs every night instead of every Monday. The build runs `apt-get
+  full-upgrade`, the same plan as the check, so it also takes updates that need a new dependency.
 - The weekly rebuild releases for vulnerabilities in Debian packages only, which a rebuild
   upgrades. A binary copied or downloaded in changes only with a new pinned version, which
   Renovate brings as an input change. Before, its findings released an unchanged image on every
