@@ -38,16 +38,37 @@ env:
 jobs:
   # Resolves the base image once, so both architectures record the same digest.
   prepare:
+    # A dispatch from another branch must never move latest.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       packages: read
     outputs:
+      current: ${{ steps.current.outputs.value }}
       base_image: ${{ steps.base.outputs.image }}
       base_digest: ${{ steps.base.outputs.digest }}
       build_date: ${{ steps.date.outputs.value }}
     steps:
+      # A rebuild that waited for the release lock can hold an older commit
+      # than a release that ran first. Publishing it would move latest back.
+      # The newer commit gets its own rebuild or release.
+      - name: Check that the commit is the head of main
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=false" >> "$GITHUB_OUTPUT"
+            msg="${GITHUB_SHA:0:7} is not the head of main (${head:0:7}). Nothing is published."
+            echo "::warning::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -93,6 +114,7 @@ jobs:
   build:
     name: build (${{ matrix.arch }})
     needs: prepare
+    if: needs.prepare.outputs.current == 'true'
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 45
     permissions:

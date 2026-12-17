@@ -159,6 +159,11 @@ after the bundled OpenLDAP release with a build suffix (e.g. `2.6.13-1`).
   and the docs use no em-dashes.
 
 ### Fixed
+- A release only publishes the head of `main`. A queued rebuild of an older commit no longer moves
+  `latest` back. A manual release from another branch no longer moves it either.
+- Only the CI run for the head of `main` updates the Trivy tracking issue. A duplicate issue is closed.
+- `runtime-package-updates.sh` fails when `ldd` cannot read a binary. Before, the gap read as "no
+  updates".
 - A release moves `latest` and the version tag only after it signed the image. Before, a failed
   signing left them on an image without provenance and without a GitHub release.
 - The weekly rebuild stops when it cannot resolve the digest of the base image. Without
