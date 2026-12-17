@@ -14,7 +14,7 @@ inputs:
     description: Update the tracking issue. Pass true on push events only, pull requests from forks get a read-only token.
     default: 'false'
   token:
-    description: Token with issues write access, used when report is true
+    description: Token with contents read and issues write access, used when report is true
     default: ''
 
 outputs:
@@ -71,16 +71,34 @@ runs:
         label="security"
         run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
+        # A run for an older commit can finish after a run for a newer one.
+        # Only the run for the head of the branch may change the issue.
+        head=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_REF_NAME}" --jq .sha)
+        if [ "$head" != "$GITHUB_SHA" ]; then
+          echo "::notice::${GITHUB_SHA:0:7} is no longer the head of ${GITHUB_REF_NAME}, the issue stays as it is"
+          exit 0
+        fi
+
         gh label create "$label" --color B60205 \
           --description "Automated Trivy scan findings" 2>/dev/null || true
-        existing=$(gh issue list --state open --label "$label" --json number,title |
-          jq -r --arg t "$title" '[.[] | select(.title == $t)][0].number // empty')
+
+        # Reads the open tracking issues into "issues", oldest first. Normally
+        # zero or one. A failed lookup stops the step.
+        load_issues() {
+          local found
+          found=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=${label}&per_page=100" |
+            jq -rs --arg t "$title" '[.[][] | select(.pull_request == null and .title == $t) | .number] | sort | .[]')
+          issues=()
+          if [ -n "$found" ]; then
+            mapfile -t issues <<< "$found"
+          fi
+        }
+        load_issues
 
         if [ "$TOTAL" -eq 0 ]; then
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "Scan on \`${GITHUB_SHA:0:7}\` is clean. Closing."
-            gh issue close "$existing"
-          fi
+          for issue in "${issues[@]}"; do
+            gh issue close "$issue" --comment "Scan on \`${GITHUB_SHA:0:7}\` is clean. Closing."
+          done
           exit 0
         fi
 
@@ -94,11 +112,20 @@ runs:
           echo "_CRITICAL fails the build, HIGH is reported here. The weekly rebuild picks up fixes._"
         } > issue-body.md
 
-        if [ -n "$existing" ]; then
-          gh issue edit "$existing" --body-file issue-body.md
+        if [ "${#issues[@]}" -gt 0 ]; then
+          gh issue edit "${issues[0]}" --body-file issue-body.md
         else
           gh issue create --title "$title" --label "$label" --body-file issue-body.md
+          load_issues
         fi
+
+        # Two runs for the same commit can both find no issue and both create
+        # one. Keep the oldest and close the others. The other run may close
+        # them first, so a failed close is not an error.
+        for issue in "${issues[@]:1}"; do
+          gh issue close "$issue" --reason "not planned" \
+            --comment "Duplicate of #${issues[0]}." || true
+        done
 
     - name: Fail on CRITICAL
       if: steps.scan.outputs.critical != '0'
