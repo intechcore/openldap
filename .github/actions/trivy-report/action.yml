@@ -86,8 +86,8 @@ runs:
         # zero or one. A failed lookup stops the step.
         load_issues() {
           local found
-          found=$(gh issue list --state open --label "$label" --limit 100 --json number,title |
-            jq -r --arg t "$title" '[.[] | select(.title == $t) | .number] | sort | .[]')
+          found=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=${label}&per_page=100" |
+            jq -rs --arg t "$title" '[.[][] | select(.pull_request == null and .title == $t) | .number] | sort | .[]')
           issues=()
           if [ -n "$found" ]; then
             mapfile -t issues <<< "$found"
@@ -114,14 +114,14 @@ runs:
 
         if [ "${#issues[@]}" -gt 0 ]; then
           gh issue edit "${issues[0]}" --body-file issue-body.md
-          exit 0
+        else
+          gh issue create --title "$title" --label "$label" --body-file issue-body.md
+          load_issues
         fi
-        gh issue create --title "$title" --label "$label" --body-file issue-body.md
 
         # Two runs for the same commit can both find no issue and both create
         # one. Keep the oldest and close the others. The other run may close
         # them first, so a failed close is not an error.
-        load_issues
         for issue in "${issues[@]:1}"; do
           gh issue close "$issue" --reason "not planned" \
             --comment "Duplicate of #${issues[0]}." || true
