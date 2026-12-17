@@ -299,7 +299,7 @@ release by hand, run the **Release** workflow (`workflow_dispatch`). It builds a
 and arm64 on separate jobs, pushes exactly the tested images, derives
 the version from `slapd -VV`, and pushes the multi-arch tag `<version>-<n>` to
 `ghcr.io/intechcore/openldap`. It signs that image, then moves `<version>` and `latest` to it.
-A release starts only from the head of `main`; it checks this before the build. A run for an older commit ends without a release,
+A release starts only from the head of `main`; it checks this before the build and again before it publishes. A run for an older commit ends without a release,
 with a warning.
 
 The release notes are written for people, not copied from the git log. They start with the

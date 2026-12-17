@@ -159,6 +159,7 @@ after the bundled OpenLDAP release with a build suffix (e.g. `2.6.13-1`).
   and the docs use no em-dashes.
 
 ### Fixed
+- A release checks the head of `main` again after the build and publishes nothing when it moved. It creates the GitHub release before it moves `latest`, so a refused tag leaves `latest` where it was.
 - A release only publishes the head of `main`. A queued rebuild of an older commit no longer moves
   `latest` back. A manual release from another branch no longer moves it either.
 - Only the CI run for the head of `main` updates the Trivy tracking issue. A duplicate issue is closed.
