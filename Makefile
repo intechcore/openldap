@@ -10,7 +10,7 @@ IMAGE_TAG        ?= $(OPENLDAP_VERSION)
 
 # Local lint and scan tools, pinned by digest. Renovate keeps them current.
 # renovate: datasource=docker depName=hadolint/hadolint
-HADOLINT_IMAGE   ?= hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d
+HADOLINT_IMAGE   ?= hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569
 # renovate: datasource=docker depName=aquasec/trivy
 TRIVY_IMAGE      ?= aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
 
