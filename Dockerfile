@@ -8,7 +8,7 @@
 # fast (no QEMU cross-compile) while still using authoritative binaries.
 # Bump the pinned version with `make bump-openldap V=<version>`.
 
-FROM debian:trixie-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS image
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS image
 
 # Upstream OpenLDAP version (used for tags/labels) and the exact Symas apt
 # package revision to install (pinned for reproducible builds).
